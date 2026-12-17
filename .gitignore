@@ -29,3 +29,6 @@ Thumbs.db
 
 # Dataset - do not upload raw audio
 data/raw/ESC-50/audio/
+
+data/raw/ESC-50/audio/
+data/processed/ESC-50/audio/
