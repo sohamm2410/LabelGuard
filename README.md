@@ -1,333 +1,458 @@
 # LabelGuard
 ### Investigating the Impact of Label Noise on Environmental Sound Classification
 
-**LabelGuard** is an applied machine learning project investigating how incorrect training labels affect environmental sound classification models and evaluating approaches for identifying and mitigating label noise.
+LabelGuard is an applied machine learning project that investigates how incorrect training annotations affect environmental sound classification.
 
-The project uses the ESC-50 environmental sound dataset to establish a controlled classification pipeline, introduce synthetic label corruption, measure its impact on model performance, and investigate whether label-cleaning strategies can improve classification reliability.
+The project uses the ESC-50 environmental sound dataset to establish a clean-label baseline, introduce controlled levels of synthetic label noise, and evaluate the resulting changes in classification performance. It also explores model-based identification of recordings whose predicted labels disagree with their existing annotations.
 
-> **Project status:** Research and implementation in progress.
+The project combines audio preprocessing, feature engineering, supervised learning, experimental evaluation and an interactive Streamlit application.
+
+**Project Repository:** [GitHub – LabelGuard](https://github.com/sohamm2410/LabelGuard.git)
+
+**Application:** [LabelGuard – Streamlit](https://labelguardml.streamlit.app/)
 
 ---
 
-## 1. Problem Statement
+## 1. Research Motivation
 
-Supervised machine learning relies on correctly labelled training data. In practice, datasets may contain annotation errors caused by human mistakes, ambiguous samples, inconsistent labelling guidelines, or limitations in the annotation process.
+Machine learning models depend heavily on the quality of their training data. In supervised learning, incorrect labels can introduce misleading information into the training process and affect the model's ability to generalize.
 
-These errors, commonly referred to as **label noise**, can introduce misleading supervision during model training.
+This issue is particularly relevant to environmental sound classification, where recordings may contain overlapping sounds, background noise and acoustically similar events.
 
-For environmental sound classification, a recording containing dog barking might incorrectly be annotated as rain. A model trained on such data may learn incorrect associations, potentially affecting its generalization and classification performance.
+For example, a recording of rainfall incorrectly annotated as running water can teach a classifier the wrong association between audio characteristics and sound categories.
 
-LabelGuard investigates this problem through controlled experiments on environmental audio data.
+LabelGuard investigates this problem through controlled experiments rather than assuming that all training annotations are correct.
 
-## 2. Research Objective
+### Research Questions
 
-The primary objective is to investigate the relationship between training-label quality and classification performance.
+- How does increasing label noise affect classification performance?
+- How do accuracy, precision, recall and F1-score change under different noise levels?
+- Can model predictions help identify recordings that may have incorrect annotations?
+- How useful is a conventional machine learning classifier for environmental sound recognition?
 
-The project focuses on the following questions:
+---
 
-- How does increasing the proportion of incorrect training labels affect classification performance?
-- Are different classification architectures affected differently by label noise?
-- Can potentially mislabeled samples be identified using model predictions and confidence-based analysis?
-- To what extent can label-cleaning strategies recover performance?
+## 2. Dataset
 
-The objective is not simply to maximize classification accuracy, but to understand the reliability of models trained using imperfect annotations.
+The project uses the [ESC-50 dataset](https://github.com/karolpiczak/ESC-50), a labelled collection of environmental sound recordings.
 
-## 3. Dataset
-
-### ESC-50 — Environmental Sound Classification
-
-The project uses the ESC-50 dataset, a publicly available collection of environmental audio recordings.
-
-| Attribute | Description |
+| Dataset characteristic | Description |
 |---|---|
-| Dataset | ESC-50 |
 | Total recordings | 2,000 |
-| Number of classes | 50 |
-| Recordings per class | 40 |
-| Duration per recording | 5 seconds |
-| Sampling frequency | 44.1 kHz |
-| Audio channels | Mono |
+| Sound categories | 50 |
+| Recordings per category | 40 |
+| Recording duration | 5 seconds |
+| Original sample rate | 44,100 Hz |
 | Audio format | WAV |
+| Audio channels | Mono |
+| Dataset split | 5 predefined folds |
 
-The dataset covers five broad groups of environmental sounds:
+The dataset provides metadata containing filenames, category labels, target identifiers and fold assignments.
 
-- Animals
-- Natural soundscapes and water
-- Human, non-speech sounds
-- Interior/domestic sounds
-- Exterior/urban sounds
+The original metadata and audio recordings are preserved separately from the processed data.
 
-**Dataset source:** ESC-50, created by Karol J. Piczak.
-
-The dataset is maintained separately from this repository. Refer to the original dataset documentation for licensing, attribution, and download instructions. Its CC BY-NC licence restricts commercial use.
-
-## 4. Technical Approach
-
-The planned implementation is divided into the following stages.
-
-### 4.1 Dataset Exploration
-
-Inspect the dataset structure, metadata, class distribution, audio properties, and sample recordings.
-
-### 4.2 Audio Preprocessing
-
-Prepare audio signals for feature extraction. This stage will address audio loading, signal representation, and consistency of input characteristics.
-
-### 4.3 Feature Extraction
-
-Investigate two commonly used audio representations:
-
-**Mel-Frequency Cepstral Coefficients (MFCC)**
-
-MFCCs represent the short-term spectral characteristics of an audio signal using a perceptually motivated frequency scale.
-
-**Mel Spectrogram**
-
-Mel Spectrograms represent how the frequency content of an audio signal changes over time, mapped onto the Mel frequency scale.
-
-### 4.4 Classification Models
-
-The following model families are planned for investigation:
-
-| Model | Purpose |
-|---|---|
-| Random Forest | Classical machine learning baseline |
-| XGBoost | Gradient-boosted decision tree model |
-| CNN | Deep learning model for audio representations |
-
-The final model configurations and input representations will be documented as implementation progresses.
-
-### 4.5 Controlled Label Noise Experiments
-
-Artificial label corruption will be introduced into the training labels at controlled noise levels.
-
-The objective is to compare model behaviour under different training-label conditions while maintaining a consistent evaluation procedure.
-
-The clean evaluation labels will be retained separately to avoid contaminating the evaluation process.
-
-### 4.6 Label Noise Investigation and Mitigation
-
-Potentially incorrect training annotations will be investigated using model behaviour and suitable sample-level analysis techniques.
-
-Candidate cleaning strategies will be evaluated to understand whether correcting suspicious labels improves classification performance.
-
-### 4.7 Evaluation
-
-Model performance will be assessed using:
-
-- Accuracy
-- Precision
-- Recall
-- F1-score
-- Confusion matrix
-- Cohen's Kappa
-
-Results will be compared across clean-label, noisy-label, and label-mitigation experiments.
+**Dataset attribution:** ESC-50 by Karol J. Piczak. Refer to the original dataset repository for licensing and usage conditions. The dataset is distributed under a Creative Commons Attribution-NonCommercial licence.
 
 ---
 
-## 5. Technology Stack
+## 3. Technical Approach
 
-| Area | Technology |
+The project follows a structured audio classification and evaluation pipeline.
+
+### 3.1 Audio Preprocessing
+
+The original recordings are processed before feature extraction.
+
+The preprocessing pipeline includes:
+
+- Audio file loading.
+- Mono channel conversion where required.
+- Resampling from 44,100 Hz to 22,050 Hz.
+- Peak amplitude normalization.
+- Duration standardization to five seconds.
+- Saving processed recordings in WAV format using PCM 16-bit encoding.
+
+Original recordings remain unchanged.
+
+### 3.2 Feature Extraction
+
+The project uses Mel-Frequency Cepstral Coefficients (MFCCs) to represent important characteristics of environmental audio.
+
+Twenty MFCC coefficients are calculated for each recording.
+
+For every coefficient, two statistical measurements are extracted:
+
+- Mean
+- Standard deviation
+
+This produces a feature vector containing 40 numerical features per recording.
+
+The resulting feature matrix is used as input to the classification model.
+
+### 3.3 Classification Model
+
+A Random Forest classifier is used as the initial classification model.
+
+The model is trained using the extracted MFCC features and the original ESC-50 category labels.
+
+The current baseline configuration uses:
+
+| Parameter | Value |
+|---|---|
+| Algorithm | Random Forest |
+| Number of estimators | 200 |
+| Random state | 42 |
+| Class weighting | Balanced |
+| Feature dimensions | 40 |
+| Number of classes | 50 |
+
+The model is evaluated using the dataset's predefined folds.
+
+- Training set: Folds 1–4
+- Testing set: Fold 5
+- Training recordings: 1,600
+- Testing recordings: 400
+
+This keeps the evaluation split consistent across the baseline and label-noise experiments.
+
+---
+
+## 4. Label Noise Experiments
+
+The central experiment investigates the effect of incorrect training annotations on model performance.
+
+Synthetic label noise is introduced by randomly selecting a proportion of training samples and replacing their labels with different categories.
+
+The following noise levels are evaluated:
+
+| Experiment | Training label noise |
+|---|---:|
+| Baseline | 0% |
+| Experiment 1 | 10% |
+| Experiment 2 | 20% |
+| Experiment 3 | 30% |
+| Experiment 4 | 40% |
+
+The experiments follow these rules:
+
+1. Noise is introduced only into training labels.
+2. Test labels remain unchanged.
+3. Original ESC-50 metadata is never overwritten.
+4. The same train-test partition is used across experiments.
+5. A fixed random seed is used for reproducibility.
+
+Each experiment trains a separate Random Forest classifier and evaluates it against the unchanged test set.
+
+The results are saved in:
+
+`experiments/noise_results.csv`
+
+---
+
+## 5. Evaluation
+
+The classification models are evaluated using four standard metrics.
+
+| Metric | Purpose |
+|---|---|
+| Accuracy | Measures the proportion of correctly classified recordings |
+| Precision | Measures the correctness of positive class predictions |
+| Recall | Measures how many actual class instances are identified |
+| F1-score | Combines precision and recall |
+
+Macro-averaging is used for precision, recall and F1-score so that each of the 50 categories contributes equally to the reported metric.
+
+### Baseline Results
+
+The initial clean-label Random Forest experiment produced the following results:
+
+| Metric | Result |
+|---|---:|
+| Accuracy | 46.50% |
+| Macro Precision | 47.19% |
+| Macro Recall | 46.50% |
+| Macro F1-score | 43.32% |
+
+**Evaluation configuration:** Training on folds 1–4 and testing on fold 5, with original labels.
+
+These values represent the initial baseline and are not claims of optimal model performance.
+
+The results provide a reference point for comparing the model's behaviour under synthetic label corruption.
+
+---
+
+## 6. Potentially Incorrect Label Identification
+
+LabelGuard includes an experimental module for identifying recordings that may require annotation review.
+
+The detection process compares existing dataset labels with model predictions.
+
+For this analysis, out-of-fold predictions are generated using stratified five-fold cross-validation. Each recording receives a prediction from a model that did not train on that particular recording.
+
+Recordings are flagged when:
+
+- The predicted category differs from the existing category.
+- The model's prediction confidence meets the selected review threshold.
+
+The resulting review file is:
+
+`reports/suspicious_labels.csv`
+
+The output includes:
+
+- Filename
+- Original category
+- Predicted category
+- Fold
+- Prediction confidence
+- Label disagreement indicator
+
+These recordings are considered candidates for manual inspection.
+
+A disagreement does not establish that an annotation is incorrect. The model itself may be wrong, and its predictions must not automatically replace the original labels.
+
+---
+
+## 7. Interactive Application
+
+LabelGuard includes a Streamlit application that brings the experimental components together.
+
+The application provides the following sections:
+
+### Overview
+Displays the research objective, dataset information, classification workflow and baseline accuracy.
+
+### Audio Classification
+Allows users to upload WAV recordings and obtain predicted environmental sound categories with class probability estimates.
+
+### Noise Experiments
+Displays experimental results and visual comparisons across different levels of synthetic label noise.
+
+### Suspicious Labels
+Provides access to recordings flagged for potential annotation review, including a downloadable CSV file.
+
+### Model Performance
+Displays the clean-label baseline metrics and model information.
+
+**Application:** [Open LabelGuard](https://modelslabguard.streamlit.app/)
+
+The classifier currently supports the 50 categories represented in ESC-50. Predictions on recordings from different environments or recording devices may be less reliable because of differences in acoustic conditions.
+
+---
+
+## 8. Technology Stack
+
+| Area | Technologies |
 |---|---|
 | Programming language | Python |
-| Data manipulation | Pandas, NumPy |
-| Data visualization | Matplotlib, Seaborn |
-| Audio processing | SoundFile, Librosa |
-| Machine learning | Scikit-learn, XGBoost |
-| Deep learning | PyTorch |
-| Development environment | Jupyter Notebook, VS Code |
-| Version control | Git, GitHub |
-| Planned deployment | FastAPI, Streamlit, Docker |
+| Data processing | NumPy, Pandas |
+| Audio processing | Librosa, SoundFile |
+| Feature extraction | MFCC |
+| Machine learning | Scikit-learn |
+| Model persistence | Joblib |
+| Visualization | Matplotlib, Seaborn, Plotly |
+| Application | Streamlit |
+| Development environment | Visual Studio Code |
+| Version control | Git and GitHub |
 
-Technologies listed for future stages are planned components and should not be interpreted as completed integrations.
+---
 
-## 6. Repository Structure
+## 9. Repository Structure
 
 ```text
 LabelGuard/
 │
+├── app/
+│   └── streamlit_app.py
+│
 ├── data/
 │   ├── raw/
 │   │   └── ESC-50/
+│   │       ├── audio/
 │   │       └── meta/
 │   │
 │   └── processed/
+│       └── ESC-50/
+│           └── audio/
+│
+├── experiments/
+│   └── noise_results.csv
+│
+├── models/
+│   ├── labelguard_rf.joblib
+│   ├── baseline_metrics.json
+│   └── confusion_matrix.csv
 │
 ├── notebooks/
 │   ├── 02_digital_audio_fundamentals.ipynb
-│   └── 03_dataset_exploration.ipynb
+│   ├── 03_dataset_exploration.ipynb
+│   └── 04_audio_preprocessing.ipynb
+│
+├── reports/
+│   ├── accuracy_vs_noise.png
+│   ├── performance_comparison.png
+│   └── suspicious_labels.csv
 │
 ├── src/
-├── experiments/
-├── reports/
-├── app/
-├── api/
+│   ├── __init__.py
+│   ├── feature_extraction.py
+│   ├── train_model.py
+│   ├── noise_experiment.py
+│   ├── detect_suspicious_labels.py
+│   └── visualize_results.py
 │
-├── requirements.txt
 ├── .gitignore
-└── README.md
+├── LICENSE
+├── README.md
+└── requirements.txt
 ```
 
-The repository structure will be expanded as the implementation develops.
+The raw and processed audio directories are maintained locally and excluded from version control to avoid committing large dataset files.
 
-Raw audio files are excluded from version control. Dataset metadata and notebooks are maintained in the repository where appropriate.
+---
 
-## 7. Implementation Progress
-
-Development is being carried out incrementally, with each stage documented through notebooks and experiments.
-
-| Stage | Work | Status |
-|---|---|---|
-| 01 | Project foundation and environment setup | Completed |
-| 02 | Digital audio fundamentals | Completed |
-| 03 | ESC-50 dataset exploration and EDA | Completed |
-| 04 | Audio preprocessing | Planned |
-| 05 | MFCC feature extraction | Planned |
-| 06 | Mel Spectrogram feature extraction | Planned |
-| 07 | Baseline model development | Planned |
-| 08 | Label noise injection | Planned |
-| 09 | Model evaluation under noisy labels | Planned |
-| 10 | Label noise investigation and mitigation | Planned |
-| 11 | Comparative analysis | Planned |
-| 12 | Application and deployment | Planned |
-
-### Completed Work
-
-**Digital Audio Fundamentals**
-
-- Generated and examined a synthetic 440 Hz sine wave.
-- Explored sampling rate, amplitude, duration, and digital audio representation.
-- Visualized and played audio signals.
-- Saved and loaded WAV audio files.
-
-**Dataset Exploration**
-
-- Loaded the ESC-50 metadata using Pandas.
-- Examined the 50 sound categories.
-- Analyzed class distribution.
-- Checked missing metadata values and duplicate filenames.
-- Inspected WAV file properties.
-- Examined recording duration, sampling frequency, and channel configuration.
-- Played sample environmental recordings.
-- Visualized audio waveforms.
-- Connected audio filenames with their assigned metadata labels.
-- Manually inspected a small sample of recordings.
-
-No quantitative label-noise experiment or mitigation result has been established at this stage.
-
-## 8. Getting Started
+## 10. Installation and Setup
 
 ### Prerequisites
 
-- Python 3.x
+- Python 3.13
 - Git
-- Jupyter Notebook or VS Code
-- ESC-50 dataset
+- pip
+- Visual Studio Code or another Python development environment
 
-### Clone the Repository
+### Clone the repository
 
 ```bash
-git clone "https://github.com/sohamm2410/LabelGuard.git"
+git clone https://github.com/sohamm2410/LabelGuard.git
+
 cd LabelGuard
 ```
 
-### Create a Virtual Environment
+### Create a virtual environment
 
 Windows:
 
 ```bash
 python -m venv .venv
+
 .venv\Scripts\activate
 ```
 
-Linux/macOS:
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### Install Dependencies
+### Install dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Dataset Setup
+### Dataset setup
 
-Download the ESC-50 dataset from its original repository and extract it under:
+Download the ESC-50 dataset from its original repository:
 
-```text
-data/raw/ESC-50/
-```
+https://github.com/karolpiczak/ESC-50
 
-The expected dataset structure is:
+Place the dataset files in the following locations:
 
 ```text
-data/raw/ESC-50/
-│
-├── audio/
-│   └── *.wav
-│
-└── meta/
-    └── esc50.csv
+data/raw/ESC-50/audio/
+data/raw/ESC-50/meta/esc50.csv
 ```
 
-The audio directory is intentionally excluded from Git tracking.
+Run the preprocessing notebook to generate the processed audio files.
 
-### Run the Notebooks
+The processed recordings should be available at:
 
-Launch Jupyter:
+```text
+data/processed/ESC-50/audio/
+```
+
+### Run the application
+
+From the project root directory:
 
 ```bash
-jupyter notebook
+streamlit run app/streamlit_app.py
 ```
 
-Open the notebooks in sequence to explore the implementation.
+The application will be available locally at:
+
+`http://localhost:8501`
 
 ---
 
-## 9. Reproducibility and Experimental Integrity
+## 11. Experimental Reproducibility
 
-The following principles will guide the experimental implementation:
+Reproducibility is an important consideration throughout the project.
 
-- Preserve the original dataset and its annotations.
-- Maintain separate copies of clean and corrupted labels.
-- Apply synthetic label noise only to the designated training labels.
-- Keep evaluation labels clean.
-- Record noise levels, model configurations, and experimental parameters.
-- Use consistent evaluation metrics when comparing experiments.
-- Document assumptions, limitations, and observed results.
+The implementation uses:
 
-These practices are important for making comparisons meaningful and reproducible.
+- A fixed random seed for model training.
+- A fixed random seed for synthetic label corruption.
+- ESC-50 predefined folds for baseline evaluation.
+- Consistent feature extraction settings.
+- Separate original and processed audio directories.
+- Unmodified original dataset labels.
 
-## 10. Scope and Limitations
-
-This project focuses on controlled experiments using the ESC-50 environmental sound dataset.
-
-The findings will be interpreted within the context of the selected dataset, models, and noise-generation procedures.
-
-Synthetic label noise does not necessarily represent the full complexity of real-world annotation errors. Therefore, conclusions from controlled experiments should not automatically be generalized to every audio classification application.
-
-## 11. Future Work
-
-- Complete audio preprocessing and feature extraction.
-- Establish baseline classification models.
-- Implement controlled label corruption experiments.
-- Investigate sample-level label error detection.
-- Evaluate label correction and cleaning techniques.
-- Compare classification performance across experimental conditions.
-- Develop an interface for exploring predictions and label quality.
-
-## 12. Author
-
-**Soham**
-
-Bachelor of Engineering — Information Technology
-
-Project focus: Machine Learning, Audio Classification, Data Quality, and Reliable ML Systems.
+Experiment outputs are stored separately from the source dataset to preserve the original annotations and allow comparisons between runs.
 
 ---
 
-*LabelGuard is an ongoing independent learning and engineering project. Implementation details and experimental findings will be updated as development progresses.*
+## 12. Current Limitations
+
+The current implementation has several limitations that define the scope of future development.
+
+**Feature representation:** The classifier currently uses statistical summaries of MFCC features. More detailed temporal and spectral representations may capture additional information.
+
+**Model generalization:** Performance on recordings from mobile phones or different acoustic environments may differ from performance on ESC-50.
+
+**Closed-set classification:** The model predicts one of its 50 trained categories. It is not yet a fully validated open-set sound recognition system.
+
+**Label verification:** Model disagreement identifies recordings for review but does not confirm that their original annotations are incorrect.
+
+**Model architecture:** The current implementation uses Random Forest as its primary classifier. Deep learning approaches have not yet been established as part of the evaluated baseline.
+
+These limitations are important when interpreting the current experimental results.
+
+---
+
+## 13. Future Work
+
+Potential extensions include:
+
+- Comparing Random Forest with XGBoost and CNN-based classifiers.
+- Incorporating MFCC delta and delta-delta features.
+- Exploring Mel spectrogram-based representations.
+- Applying audio augmentation to improve robustness.
+- Evaluating models on independent environmental audio recordings.
+- Developing more reliable out-of-distribution detection.
+- Investigating automated label-cleaning approaches.
+- Comparing model performance across different noise distributions.
+
+These extensions can help establish a more comprehensive understanding of label quality and model reliability in environmental sound classification.
+
+---
+
+## 14. Author
+
+**Soham Bajad**
+
+BE – Information Technology
+
+Interested in Machine Learning, Data Science and applied AI research.
+
+GitHub: [sohamm2410](https://github.com/sohamm2410)
+
+---
+
+## Acknowledgements
+
+This project uses the ESC-50 dataset developed by Karol J. Piczak.
+
+Dataset reference:
+
+Piczak, K. J. (2015). *ESC: Dataset for Environmental Sound Classification.* Proceedings of the 23rd ACM International Conference on Multimedia.
+
+Original dataset: https://github.com/karolpiczak/ESC-50
+
+---
+
+*LabelGuard is an academic and experimental project developed to study the relationship between annotation quality and environmental sound classification performance.*
