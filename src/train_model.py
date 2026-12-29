@@ -191,7 +191,8 @@ cm_df.to_csv(
 
 joblib.dump(
     model,
-    MODEL_DIR / "labelguard_rf.joblib"
+    MODEL_DIR / "labelguard_rf.joblib",
+    compress=3
 )
 
 
