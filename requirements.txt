@@ -1,11 +1,10 @@
+streamlit
 numpy
 pandas
+librosa>=0.11.0
+soundfile
+scikit-learn
+joblib
 matplotlib
 seaborn
-jupyter
-scipy
-soundfile
-ipykernel
 plotly
-streamlit
-joblib
