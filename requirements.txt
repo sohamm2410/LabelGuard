@@ -6,3 +6,5 @@ jupyter
 scipy
 soundfile
 ipykernel
+plotly
+streamlit

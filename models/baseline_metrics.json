@@ -1,0 +1,9 @@
+{
+    "model": "Random Forest",
+    "noise_level": 0,
+    "test_fold": 5,
+    "accuracy": 0.465,
+    "precision_macro": 0.47192496392496386,
+    "recall_macro": 0.465,
+    "f1_macro": 0.4331712834883516
+}
