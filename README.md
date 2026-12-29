@@ -234,7 +234,7 @@ Provides access to recordings flagged for potential annotation review, including
 ### Model Performance
 Displays the clean-label baseline metrics and model information.
 
-**Application:** [Open LabelGuard](https://modelslabguard.streamlit.app/)
+**Application:** [Open LabelGuard](https://labelguardml.streamlit.app/)
 
 The classifier currently supports the 50 categories represented in ESC-50. Predictions on recordings from different environments or recording devices may be less reliable because of differences in acoustic conditions.
 
